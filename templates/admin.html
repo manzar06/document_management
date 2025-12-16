@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - Document Management System{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 1rem; color: #2c3e50; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-cog"></i> Admin Panel</h2>
+
+<div style="margin-bottom: 2rem;">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+</div>
+
+<h3 style="margin-top: 2rem; margin-bottom: 1rem; color: #333; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-users"></i> All Users</h3>
+{% if users %}
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Documents</th>
+            <th>Registered</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for user in users %}
+        <tr>
+            <td>{{ user.id }}</td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.email }}</td>
+            <td>
+                {% if user.is_admin %}
+                <span class="badge badge-admin"><i class="fas fa-shield-alt"></i> Admin</span>
+                {% else %}
+                <span><i class="fas fa-user"></i> User</span>
+                {% endif %}
+            </td>
+            <td>{{ user.documents|length }}</td>
+            <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+            <td>
+                {% if not user.is_admin or user.id != current_user.id %}
+                <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-danger" style="padding: 0.3rem 0.8rem;" onclick="return confirm('Are you sure you want to delete user {{ user.username }} and all their documents?');"><i class="fas fa-user-times"></i> Delete User</button>
+                </form>
+                {% else %}
+                <span style="color: #999;">Cannot delete</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No users found.</p>
+{% endif %}
+
+<h3 style="margin-top: 2rem; margin-bottom: 1rem; color: #333; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-file-alt"></i> All Documents</h3>
+{% if documents %}
+<table>
+    <thead>
+        <tr>
+            <th>Filename</th>
+            <th>Owner</th>
+            <th>Category</th>
+            <th>Size</th>
+            <th>Uploaded</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for document in documents %}
+        <tr>
+            <td>
+                <strong>{{ document.original_filename }}</strong>
+                {% if document.description %}
+                <br><small style="color: #666;">{{ document.description[:50] }}{% if document.description|length > 50 %}...{% endif %}</small>
+                {% endif %}
+            </td>
+            <td>{{ document.owner.username }}</td>
+            <td>
+                {% if document.category %}
+                <span class="badge badge-category">{{ document.category.name }}</span>
+                {% else %}
+                <span style="color: #999;">None</span>
+                {% endif %}
+            </td>
+            <td>{{ "%.2f"|format(document.file_size / 1024) }} KB</td>
+            <td>{{ document.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+                <a href="{{ url_for('download', document_id=document.id) }}" class="btn btn-primary" style="padding: 0.3rem 0.8rem;"><i class="fas fa-download"></i> Download</a>
+                <form method="POST" action="{{ url_for('admin_delete_file', document_id=document.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-danger" style="padding: 0.3rem 0.8rem;" onclick="return confirm('Are you sure you want to delete this document?');"><i class="fas fa-trash"></i> Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No documents found.</p>
+{% endif %}
+
+<h3 style="margin-top: 2rem; margin-bottom: 1rem; color: #333; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-folder"></i> Categories</h3>
+{% if categories %}
+<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+    {% for category in categories %}
+    <span class="badge badge-category" style="font-size: 1rem; padding: 0.5rem 1rem;">
+        {{ category.name }} ({{ category.documents|length }})
+    </span>
+    {% endfor %}
+</div>
+{% else %}
+<p>No categories yet.</p>
+{% endif %}
+{% endblock %}
+
